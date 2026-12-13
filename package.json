@@ -1,0 +1,8 @@
+{
+  "name": "bazi-rep-counter-verification",
+  "private": true,
+  "type": "module",
+  "description": "Computational verification benchmark for the Bazi repetition counter",
+  "engines": { "node": "22.23.5" },
+  "scripts": { "bench": "node src/bench.mjs vendor data/refs.json results/sessions.csv.gz" }
+}

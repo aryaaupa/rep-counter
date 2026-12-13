@@ -1,0 +1,44 @@
+{
+  "sessions": 1400,
+  "node": "v22.23.5",
+  "experiments": [
+    "E5_negatives"
+  ],
+  "sha256": {
+    "rep-detector.js": "8ecfc488693877736e271b908585fddfbe3ff9ab8004885d297cbc5aad2fc6bb",
+    "movement-profiles.js": "c4c6c4e70baa13ccb23d9cfdf06240d50bcbf352736b06057e36c7cb05b8cbd8",
+    "bench.mjs": "a892b44341ae3035c550481bf9c6f9a631eb08fe55760a16c08774a8f55dd74b",
+    "refs.json": "c1c7dbcf188ab3405978216155d0a976b9efeac4e93884b53d6b48ed23201068",
+    "output": "5fd144c3aeee3f27294ceeb79b94f11fb21a09d5bf665facc396abb9af281e98"
+  },
+  "profiles": {
+    "squat": {
+      "mode": "reps",
+      "signal": "knee_bend",
+      "startThreshold": 28,
+      "returnThreshold": 9.799999999999999,
+      "minActiveFrames": 3,
+      "minReturnFrames": 3,
+      "minRepMs": 450,
+      "maxRepMs": 12000,
+      "unit": "°",
+      "overlayJoint": "knee",
+      "label": "Knee bend",
+      "cameraHint": "Use a true side full-body view with hip, knee, ankle, and foot visible."
+    },
+    "sit_to_stand": {
+      "mode": "reps",
+      "signal": "knee_bend",
+      "startThreshold": 24,
+      "returnThreshold": 8.399999999999999,
+      "minActiveFrames": 3,
+      "minReturnFrames": 3,
+      "minRepMs": 450,
+      "maxRepMs": 12000,
+      "unit": "°",
+      "overlayJoint": "knee",
+      "label": "Knee bend",
+      "cameraHint": "Use a side or ¾ full-body view with the entire chair visible."
+    }
+  }
+}

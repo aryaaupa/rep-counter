@@ -1,0 +1,267 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage[hidelinks]{hyperref}
+\usepackage[labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{xcolor}
+\newcommand{\confirm}[1]{\textcolor{red}{[#1]}}
+\graphicspath{{../figures/}}
+\doublespacing
+\linenumbers
+\raggedright
+\setlength{\parindent}{0.5cm}
+
+\begin{document}
+
+\begin{flushleft}
+{\Large\textbf{When should a home-rehabilitation camera refuse to count? Multi-participant computational verification of a calibration-gated repetition counter}}
+\\[0.6em]
+Arya Upadhyay\textsuperscript{1*}, Ana Laura Tamez\textsuperscript{2}
+\\[0.4em]
+\textbf{1} Chandra Family Department of Electrical and Computer Engineering, The University of Texas at Austin, Austin, Texas, United States of America
+\\
+\textbf{2} Krieger School of Arts and Sciences, Johns Hopkins University, Baltimore, Maryland, United States of America
+\\[0.4em]
+* Corresponding author. E-mail: arya.upadhyay@utexas.edu
+\end{flushleft}
+
+\section*{Abstract}
+Smartphone pose estimation could tell clinicians how many home-exercise repetitions a patient performed, but a system that reports counts must also decide when not to report. We tested the unmodified counting logic of a deployed on-device counter. The counter calibrates a standing baseline in each session and reports ``not measured'' when that calibration is unstable. Knee flexion from 10 participants in a public rehabilitation dataset (UI-PRMD; deep squat and sit-to-stand; Vicon motion capture and Kinect markerless tracking) was replayed through the code under prespecified perturbations, totalling 134,600 seeded simulated sessions. Comparators were a no-calibration ablation, a threshold counter and a peak detector derived from the published Sit2Stand pipeline. With stable calibration, the counter was exact in 13,980 of 14,000 Vicon-driven sessions (99.86\%) and 4,673 of 4,800 Kinect-driven sessions (97.35\%). Constant and angle-dependent bias did not affect it. Drift after calibration caused undercounting (69.0\% exact at +0.5$^\circ$/s; 0\% at $\geq$1$^\circ$/s). Under the app's landmark-loss handling, losing one frame every 2~s reduced exact counts to 3.0\%. In out-of-fold evaluation across all 10 participants (30,000 sessions), the calibration gate withheld 28.4\% of sessions, 90.7\% of which would have been exact. Accuracy among reported sessions was 80.4\%, versus 83.4\% when every session was counted, lower in every participant and in 98.3\% of 2,000 random error mixtures. An exploratory end-of-session baseline check raised accuracy among reported sessions to 95.1\%. However, it missed 68.0\% of errors from drift types not used to set its threshold, including all errors from transient and recovering drift. Calibration-time stability is therefore insufficient to justify reporting a session-level count. These results concern counting logic in simulation, not camera accuracy in people.
+
+\section*{Author summary}
+A phone camera could count rehabilitation exercises that patients do at home, so that their therapist knows what was done. Phone body tracking is imperfect, so a trustworthy counter also has to know when to say ``not measured'' instead of guessing. We tested the software that turns knee angles into a count, using recorded squats and sit-to-stands from 10 people, measured both by a laboratory motion-capture system and by a consumer depth camera, and added controlled tracking problems. The counter learns how each person looks while standing still and then measures movement relative to that, which made it unaffected by tracking errors that were constant or grew with the knee angle. It failed when the tracking drifted after that standing check, and when tracking briefly dropped out while the person was standing back up. Its standing check could not predict either problem. A check at the end of the session caught many drift errors but missed drift that came and went. This study did not test how well a phone camera counts repetitions in real people; it identifies what a study with volunteers must measure.
+
+\section*{Introduction}
+Home exercise programs are a core part of rehabilitation, but clinicians see little of what patients do between visits. Non-adherence to self-managed, home-based physical therapy can reach 70\% \cite{essery}. In unsupervised home-based resistance training for older adults, mean adherence was 67\% (range 47--97\%) \cite{manas}. Clinicians usually rely on what patients recall.
+
+Smartphone cameras with on-device pose estimation could record repetitions without wearables, but single-camera joint angles have limited, task-dependent accuracy. In 15 healthy adults filmed from the side, MediaPipe BlazePose knee-flexion estimates during squats had an intraclass correlation coefficient (ICC) of 0.773 with a confidence-based quality gate. Without the gate, the root mean square error was 25.4$^\circ$; 15.7\% of dynamic observations failed the confidence criterion, and static error depended on the flexion angle \cite{yue}. Against 14-camera optical motion capture, a MediaPipe-based rehabilitation system with fuzzy-logic repetition counting showed individual ICCs of 0.005 to 0.68 \cite{das}. In a knee valgus study, absolute MediaPipe angles differed from motion capture by about 19$^\circ$, whereas change from the initial position showed good reliability and concurrent validity \cite{asaeda}.
+
+Most validation work asks how well angles agree with a reference. A system that reports counts to a clinician also faces a second question: when should it refuse to report? Selective prediction formalises this as a risk--coverage trade-off, the error among reported outputs as a function of the fraction reported \cite{geifman}. Repetition-counting methods for rehabilitation range from peak detection on movement signals \cite{boswell} to sequential neural networks on skeletal joints \cite{abedi}. They are usually evaluated on whether the count is right, rarely on whether the system knows when it is likely wrong.
+
+Bazi, developed by the authors, is a between-visit information tool for rehabilitation. A clinician assigns a home exercise, and the patient performs it at home, optionally in front of their own phone. MediaPipe Pose Landmarker \cite{blazepose} runs in the phone's browser, so video does not leave the device. A dependency-free module learns a baseline while the person stands still. It counts a repetition only after a sustained excursion and a controlled return, and it reports ``not measured'' if calibration is unstable (Fig~1). Bazi has not been used with patients.
+
+A previous version of this analysis replayed two recordings from a single person. Here we ask, across independent participants and a real markerless sensor:
+\begin{enumerate}
+\item Does the unmodified counting logic return correct counts, and how does it compare with an ablation, a minimal counter and a published method?
+\item Which pose-error structures break it?
+\item Does its abstention rule withhold the sessions it would have counted wrongly, and does a simple alternative signal do better under error types it was not tuned on?
+\end{enumerate}
+
+\section*{Materials and methods}
+\subsection*{Study design}
+This was a computational verification study. Public, deidentified kinematic recordings and synthetic signals were replayed through the production code under perturbations specified in code before each run. Experiments E0--E7 were planned before results were seen. E8 (drift families), E9 (movement amplitude) and E10 (landmark loss) were added during an internal audit after the first results; we label their findings as post hoc. No new human data were collected. \confirm{Confirm with UT Austin that no IRB determination is required for secondary analysis of public deidentified data, or state the determination.}
+
+\subsection*{Code under test}
+The benchmark imports \texttt{rep-detector.js} and \texttt{movement-profiles.js} unmodified from the Bazi repository (commit \texttt{5301338}, byte-identical to \texttt{fdce94b}; SHA-256 in S1 File).
+
+\textit{Calibration.} As in the app's \texttt{pose.js}, samples accumulate and are passed to \texttt{decideCalibration}. Once 3~s have elapsed and at least 20 samples are available (or 10 after 6~s), a baseline (the median) is accepted if the spread between the 10th and 90th sample percentiles is at most $\max(3^\circ, \min(10^\circ, 0.35\times\text{start threshold}))$. This is 9.8$^\circ$ for squats and 8.4$^\circ$ for sit-to-stand. An unstable window, or a lost landmark, restarts collection. Under our protocol, a session not calibrated within the 5-s still period is ``not measured''. The app instead keeps trying for the whole session. We report how often that would have produced a late baseline.
+
+\textit{Repetition-cycle detector.} A deterministic hysteresis state machine starts a repetition after 3 consecutive frames at least the start threshold from baseline. The repetition completes after 3 consecutive frames within a return level: the larger of the return threshold and 40\% of the repetition's peak, capped at 75\% of the start threshold. A completed cycle is discarded if its timed duration is under 450~ms or over 12~s, or if it ends within 300~ms of the previous repetition. As in \texttt{pose.js}, a lost landmark pauses measurement and cancels the pending repetition.
+
+\textit{Profiles.} Bodyweight squat: start 28$^\circ$, return 9.8$^\circ$. Sit-to-stand: start 24$^\circ$, return 8.4$^\circ$. These were set before this study and were not changed.
+
+\textit{Scope.} The app can combine both knees and lock onto the leg that started a repetition. The benchmark tests a single-knee signal.
+
+\subsection*{Comparison counters}
+\begin{enumerate}
+\item \textbf{No-calibration ablation}: the same detector applied to the absolute angle (baseline 0$^\circ$).
+\item \textbf{Simple threshold counter}: one repetition per upward crossing of the start threshold.
+\item \textbf{Sit2Stand-derived peak detector}: a reimplementation of the knee-angle variant of the segmentation step in the open-source Sit2Stand analysis code \cite{boswell} (repository \texttt{stanfordnmbl/sit2stand-analysis}, commit \texttt{eb45993}). Gaps are linearly filled and the signal is low-pass filtered causally (5th-order Butterworth, 6~Hz, capped at 0.8$\times$ Nyquist below 15 frames/s). Billauer's \texttt{peakdet} is then applied with $\delta = (q_{97}-q_{03})/2$ of the whole session, and the count is the number of maxima. The published analysis segmented a head-height signal in the five-repetition sit-to-stand test with additional task-specific rules. This comparator is therefore one component used outside its original design: it is offline, assumes repetitions are present, and has no abstention.
+\end{enumerate}
+
+\subsection*{Reference kinematics}
+\textit{UI-PRMD} \cite{uiprmd}. Ten healthy participants each performed 10 repetitions of deep squat and sit-to-stand, correctly and in an incorrect variant. Movements were recorded by Vicon motion capture (100~Hz) and a Microsoft Kinect (30~Hz). The dataset is released under the Open Data Commons Public Domain Dedication and License. We used the segmented episodes (one repetition each) from a public GitHub mirror (\texttt{jkaethee/UI-PRMD\_Exercise\_Model}, commit \texttt{475c66a}; per-file SHA-256 in S1 File). The publisher's site lists no checksums, so the mirror could not be verified byte-for-byte against the original release. Vicon knee flexion was taken as the first angle component of each tibia segment (segments 20 and 21 in the published order), which is expressed relative to its parent. The column-to-axis mapping is not stated by the dataset and was identified empirically (near 0$^\circ$ at standing, 90--130$^\circ$ at the bottom of each movement). Kinect knee flexion was the angle between thigh and shank directions, computed from the lower-leg joint rotation with YXZ Euler order. The ZYX order used in a community visualisation script folded deep flexion beyond 160$^\circ$ and was rejected.
+
+\textit{Session construction.} For each participant, movement, knee and sensor, sessions comprised 5~s standing at the unit's resting angle (median of all episode start and end values), the 10 episodes in recorded order, and 2~s standing. Where both the end of one episode and the start of the next were near rest ($<$0.3$\times$ start threshold), they were joined through rest with a seeded 0--1~s pause. Otherwise, where a repetition was split across segments, they were joined directly. Inter-segment data are not recorded, so we also report results with every join forced through rest. Ground truth was the annotated number of repetitions (10). A unit was flagged when any annotated repetition's excursion was below the start threshold, since no threshold counter could detect it. This flagged one participant's incorrect sit-to-stand (episode 1 excursion 5.7--6.7$^\circ$).
+
+\textit{OpenCap} \cite{opencap}. We used the squat trial (5 repetitions) and the walking trial, pinned by commit and hash. The walking trial spans one right-leg gait cycle, so walking used the right knee repeated 6 times (true squat count 0). The left-knee trace starts at 24$^\circ$ and ends at 71$^\circ$, and repeating it would insert artificial jumps.
+
+\subsection*{Perturbations}
+Each trajectory was linearly interpolated at the target frame rate with a seed-dependent sub-frame phase. The observed angle was
+\begin{equation}
+y(t) = \theta'(t) + b + g\,\theta'(t) + d(t) + \sigma(t)\,\varepsilon(t),
+\end{equation}
+where $\theta'$ is the recorded angle, optionally scaled about rest in E9; $b$ a constant offset; $g$ an angle-dependent gain; $d(t)$ drift beginning after the still period; and $\sigma(t)=\sigma_0 + k|\theta'(t)|$ the noise scale. $\varepsilon(t)$ is unit-variance noise, either independent or AR(1) with correlation time $\tau$. Unless varied, still-period noise was 1$^\circ$ SD (``stable calibration''), movement noise 2$^\circ$ SD and frame rate 12 frames/s. Frame loss removed frames; landmark-loss bursts replaced frames with missing values. Table~1 lists the experiments.
+
+\begin{table}[!ht]
+\caption{\textbf{Experiments.} UI-PRMD units: 10 participants $\times$ 2 movements $\times$ 2 knees. Post hoc experiments are marked $\dagger$.}
+\small
+\begin{tabular}{p{2.6cm}p{9.4cm}r}
+\toprule
+Experiment & Conditions & Sessions\\
+\midrule
+E0 continuity & OpenCap squat; 5, 8, 12, 30 frames/s; noise 0--6$^\circ$ & 1,600\\
+E1 participants & UI-PRMD Vicon; 5--30 frames/s; noise 0--8$^\circ$ & 14,000\\
+E2 real sensor & UI-PRMD Vicon and Kinect; 8--30 frames/s; added noise 0--4$^\circ$ & 9,600\\
+E3a gain & $g$ from $-0.5$ to $+0.3$; $b$ = 0 or 15$^\circ$ & 7,200\\
+E3b drift & linear $-4$ to $+4^\circ$/s; random walk 0.5--4$^\circ/\sqrt{\text{s}}$ & 5,200\\
+E3c heteroscedastic & $\sigma_0$ = 1 or 2$^\circ$ (also in calibration); $k$ = 0--0.15 & 4,000\\
+E3d combined & Vicon and Kinect; mild, moderate, severe presets (S1 File) & 2,400\\
+E4 abstention & Vicon and Kinect; still-period noise 1--8$^\circ$, $\tau$ = 0, 0.3, 1~s; plus bias, gain, drift & 18,400\\
+E5 negatives & walking (8--30 frames/s); standing 20~s (noise 1--6$^\circ$); 1--3-frame spikes & 1,400\\
+E6 incorrect & UI-PRMD incorrect repetitions; 12 and 30 frames/s & 800\\
+E7 sensitivity & one-at-a-time changes to thresholds, frame counts, minimum duration & 44,800\\
+E8 drift families$^\dagger$ & transient, recovering, saturating, quadratic, oscillatory, step & 11,600\\
+E9 amplitude$^\dagger$ & excursion scaled 0.15--1$\times$; incomplete return 0.1--0.5$\times$ excursion & 11,200\\
+E10 landmark loss$^\dagger$ & bursts of 1--3 frames every 2 or 5~s & 2,400\\
+\midrule
+Total & & 134,600\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Abstention analysis}
+To compare abstention rules on identical counts, each session was also counted with the baseline from its first 3~s. The deployed rule reports a count when the production calibration succeeded. The exploratory end-of-session check reports a count when the median angle over the final 2~s of standing is within $T$ degrees of the baseline. It is not part of the deployed system. The pool comprised UI-PRMD sessions from E3b, E3c, E3d and E4 (30,000 sessions). $T$ was chosen by two-fold cross-fitting by participant: chosen on participants 1--5 (maximising correct minus incorrect reported counts) and evaluated on 6--10, and vice versa. All 10 participants were thus evaluated out of fold. We report coverage, exact-count rate among reported sessions, the area under the risk--coverage curve (AURC) \cite{geifman}, and participant-level results. To test robustness to the mix of error conditions, we drew 2,000 Dirichlet(1) weightings over the 49 condition groups in the pool and recomputed each rule's accuracy. E8 drift families were never used to choose $T$. They were evaluated with each participant's out-of-fold $T$.
+
+\subsection*{Outcomes and statistics}
+The primary outcome was the exact-count rate among calibrated sessions, with Wilson 95\% confidence intervals \cite{wilson}. Sessions differ only in seed, sampling phase and synthetic rest durations; they are not independent human observations. Wilson intervals therefore describe simulation variability. For pooled multi-participant results, we also report 95\% intervals from a bootstrap resampling participants (2,000 replicates; 500 for AURC). Secondary outcomes were overcounted and undercounted repetitions, the not-measured rate, and participant-level results.
+
+\subsection*{Reproducibility}
+The benchmark (\texttt{bench.mjs}; Node.js v22.23.5) writes one row per session. Every statistic (\texttt{analyze.py}) and figure (\texttt{figures.py}) is computed from that file, and a single script reproduces all of them (about 5~min). Code, pinned dependencies, extracted inputs with hashes, session-level results and an audit log are in S1 and S2 Files and at \confirm{https://github.com/aryaaupa/rep-counter (make public before submission) and an archival DOI}.
+
+\subsection*{Use of generative AI tools}
+A large language model (Claude, Anthropic) was used to identify candidate public datasets, write the benchmark, analysis and figure scripts, run the experiments, audit the implementation, check references against PubMed and publisher records, and draft and edit the manuscript. \confirm{The authors verified the code, every reported number against the results file (S1 File) and the cited references}, and take full responsibility for the content. The language model generated no data; all results come from the deterministic benchmark.
+
+\section*{Results}
+\subsection*{Continuity and multi-participant replication}
+On the OpenCap squat, counts were exact in 100\% of sessions at 8, 12 and 30 frames/s with 0--6$^\circ$ noise, and in 34--39\% at 5 frames/s, reproducing the earlier single-trial result.
+
+Resting knee angles ranged from $-14.8^\circ$ to $19.4^\circ$ (squat) and $-13.3^\circ$ to $28.1^\circ$ (sit-to-stand). Median excursions were 130.7$^\circ$ and 105.8$^\circ$. With stable calibration (E1; Fig~2A, 2B), Bazi's counter was exact in 13,980 of 14,000 sessions (99.86\%; 95\% CI 99.78--99.91\%; participant bootstrap 99.67--99.98\%). All 20 errors were single undercounts, 16 of them at 5 frames/s. The Sit2Stand-derived detector was exact in all 14,000. The no-calibration ablation was exact in 92.93\% (participant bootstrap 79.79--99.81\%). Its failures were concentrated in one participant whose resting knee reading during sit-to-stand was 20.6$^\circ$ (left) and 28.1$^\circ$ (right), so the absolute angle never returned within the return level. The simple threshold counter was exact in 70.18\%, with 34,123 overcounted repetitions.
+
+\subsection*{Real markerless-sensor error}
+Kinect knee flexion differed from Vicon with a median time-normalised RMSE of 9.0$^\circ$ (squat; 5th--95th percentile 5.3--17.8$^\circ$) and 9.6$^\circ$ (sit-to-stand; 5.1--19.6$^\circ$). Its median resting offset was 7.5--7.8$^\circ$. Kinect traces also contained isolated single-frame jumps at deep flexion. Driven by Kinect angles (E2; Fig~2C), Bazi's counter was exact in 4,673 of 4,800 sessions (97.35\%; 96.86--97.77\%), compared with 4,800 of 4,800 for Vicon. Every error came from one participant's squat (120 left-knee and 7 right-knee sessions, mean 8.0 and 8.9 counts). In that participant, the Kinect angle stayed at 36--45$^\circ$ at the end of several repetitions instead of returning to rest. When every inter-segment join was instead forced through rest, all 4,800 Kinect sessions were exact. The result therefore depends on unrecorded data between segments. The Sit2Stand-derived detector was exact in 99.21\% of Kinect sessions. The threshold counter fell from 84.23\% (Vicon) to 78.50\% (Kinect).
+
+\subsection*{Error structures}
+\textit{Bias} (E3a; Fig~3A). Gains from $-0.5$ to $+0.3$, with or without a 15$^\circ$ offset, left Bazi's counter exact in all 7,200 sessions. With the offset, the ablation was exact in 79.5--85.0\% and the threshold counter in 80.0--85.0\%.
+
+\textit{Drift after calibration} (E3b; Fig~3B, 3C). Exact counts were 96.0\% at $-0.5^\circ$/s, 69.0\% at $+0.5^\circ$/s, 21.0\% at $-1^\circ$/s, and 0\% at $+1^\circ$/s and above. Positive drift produced only undercounts (206 missed repetitions at $+0.5^\circ$/s; 1,962 at $+1^\circ$/s). Under random-walk drift, exact counts were 100\%, 99.75\%, 91.25\% and 53.75\% at 0.5, 1, 2 and 4$^\circ/\sqrt{\text{s}}$. The Sit2Stand-derived detector stayed exact from $-2$ to $+2^\circ$/s.
+
+\textit{Heteroscedastic noise} (E3c; Fig~3D). Calibrated sessions were always exact; calibration acceptance fell to 80.25\% when noise SD reached 2$^\circ$ + 0.15$\theta$.
+
+\textit{Landmark loss} (E10, post hoc; Fig~4C). Under the app's pause-and-cancel handling, losing one frame every 2~s reduced exact counts to 3.0\%, and one frame every 5~s to 20.5\%. Three-frame bursts gave 1.75\% and 13.25\%. A frame lost while the knee was returning, after the angle had fallen below the start threshold but before it reached the return level, cancelled that repetition. When lost frames only reset the frame counters, all of these sessions were exact. In the combined presets (E3d), which include bursts and frame loss, Bazi's counter was exact in 100\% (Vicon) and 97.5\% (Kinect) of mild sessions, and in $\le$0.6\% of calibrated moderate and severe sessions. The Sit2Stand-derived detector remained $\ge$98.5\% exact.
+
+\textit{Movement amplitude} (E9, post hoc; Fig~4A, 4B). These are computational perturbations of the recorded movements, not recordings of shallow movement. Scaling Vicon excursions to 0.4$\times$ or more left counting exact, but exact counts fell to 98.0\%, 67.25\% and 2.5\% at 0.3, 0.25 and 0.2$\times$, excursions of about 39$^\circ$, 33$^\circ$ and 26$^\circ$ for the median squat. When the knee did not return below 20\% of the excursion between repetitions, almost no repetition was counted (0.25\% exact). Whether such movements should count as repetitions is a clinical definition the detector does not make.
+
+Across all UI-PRMD sessions in which the counter reported a number (75,888), errors were overwhelmingly undercounts: 12,167 sessions undercounted (75,846 repetitions) versus 460 overcounted (1,239).
+
+\subsection*{Does the calibration gate withhold the right sessions?}
+In out-of-fold evaluation of all 10 participants (30,000 sessions; Fig~5), counting every session gave 83.35\% exact counts (95\% CI 82.92--83.76\%). The deployed gate reported 71.63\% of sessions, with 80.43\% (79.89--80.95\%) exact among them. The withheld 28.37\% would have been exact 90.72\% of the time (7,722 correct counts withheld). The gate's accuracy was lower than counting every session in all 10 participants. The participant-bootstrap interval for the difference was $-3.39$ to $-2.34$ percentage points. The AURC for calibration spread was 0.215 (0.20--0.23). By error source, the gate helped only under combined failures: accuracy among reported sessions rose from 33.08\% to 41.56\%, and withheld sessions were exact 0.2\% of the time. Under still-period noise alone it reduced coverage to 57.34\% at unchanged accuracy (95.50\% versus 95.79\%). Under drift it passed every session. Across 2,000 random mixtures of the 49 error conditions, the gate's accuracy minus that of counting every session had a median of $-2.81$ points (5th--95th percentile $-5.76$ to $-0.55$). Its accuracy was lower than counting every session in 98.3\% of mixtures and at least one point higher in 0.2\%.
+
+\subsection*{Exploratory end-of-session check}
+The cross-fitted thresholds were 20.0$^\circ$ and 22.5$^\circ$. Out of fold, the end check alone reported 86.12\% of sessions with 95.07\% exact; combined with the gate, it reported 59.53\% with 94.59\% exact. Each rule was more accurate than counting every session in all 10 participants and in all 2,000 mixtures. The AURC was 0.026 (0.01--0.05) for the end check and 0.048 (0.04--0.07) for both signals.
+
+Under drift families never used to choose $T$ (E8, post hoc; Fig~6), the counter was wrong in 2,986 of 11,600 sessions, and the end check missed 68.0\% of those errors. It missed all errors from transient and recovering drift, 96.4\% from oscillatory drift, 72.5\% from saturating drift, 48.3\% from steps and 18.7\% from quadratic drift. Gate plus end check reported 90.21\% of these sessions with 80.59\% exact, versus 74.26\% when counting every session. The end check thus catches drift that persists to the end of a session, the pattern that motivated it, and not drift that resolves before the end.
+
+\subsection*{Specificity, atypical repetitions and late calibration}
+Standing still (E5; Fig~7B), Bazi's counter produced no repetitions in any calibrated session. Calibration was accepted in all sessions at $\le$2$^\circ$ noise, 36--46\% at 4$^\circ$ and none at 6$^\circ$. Isolated 1--3-frame spikes produced no repetitions (300 sessions). The Sit2Stand-derived detector reported a mean of 26.5--39.9 repetitions in 20~s of standing. During six walking cycles (Fig~7A), Bazi's counter reported a mean of 0 false squats at 8 and 30 frames/s, 0.01 at 20 frames/s and 0.31--0.49 at 10--15 frames/s (maximum 3). This agrees with the earlier single-trial analysis, which also used the right knee. The threshold and Sit2Stand-derived counters reported about one per gait cycle.
+
+For incorrectly performed repetitions (E6), Bazi's counter was exact in all 760 sessions from units passing ground-truth checks. The flagged unit, whose first annotated repetition contained no movement, was undercounted by one in every session by all counters. The Sit2Stand-derived detector was exact in 70.0--71.5\% of incorrect-squat sessions.
+
+Of 8,512 sessions not measured under our protocol, 34 would have calibrated later in the app's continue-calibrating mode. Only 17.6\% of those were exact (mean error $-7.5$ repetitions), because the baseline was set mid-session.
+
+\subsection*{Sensitivity}
+One-at-a-time changes (Fig~8) showed the start threshold dominating a trade-off. At 1.4$\times$ the deployed value, walking at 12 frames/s produced zero false squats in 100\% of sessions (48\% deployed), and 0.5$^\circ$/s drift sessions were 100\% exact (69.5\% deployed). At 0.6$\times$, nearly all walking sessions produced false counts. A higher threshold would also miss shallower movements (Fig~4A). Requiring 5 consecutive frames reduced exact counts on the fast OpenCap squat at 8 frames/s from 100\% to 13\%. Deployed parameters were not changed.
+
+\section*{Discussion}
+All findings concern counting logic in simulation. Findings from prespecified experiments and those from post hoc experiments (E8--E10) are distinguished below; none has been independently replicated.
+
+\textbf{1. Per-session calibration handled bias, including between-person differences} (prespecified). Calibrated counting was insensitive to constant offsets, angle-dependent gain and real differences in resting knee reading, one of which (up to 28$^\circ$) alone defeated both absolute-angle designs. This supports, for counting, the observation that change from an initial position is more trustworthy than absolute angle \cite{asaeda}.
+
+\textbf{2. Calibration-time stability is insufficient to justify reporting a count} (prespecified, robust across participants and mixtures). Most wrong counts arose after calibration, from drift or dropouts, which a check at the start cannot see. The deployed gate withheld sessions that were mostly correct and passed most incorrect ones. It lowered accuracy among reported sessions in every participant and in nearly every error mixture. It helped only when the start of the session was itself degraded.
+
+\textbf{3. A whole-session check helps but is not sufficient} (exploratory). Comparing the final standing posture with the baseline caught persistent drift, but by construction it cannot see drift that resolves before the session ends. Detecting those errors would need evidence that the reference held throughout, for example a return to baseline between repetitions. Any such rule should be prespecified and tested on new data.
+
+\textbf{4. The deployed landmark-loss handling is a specific weakness} (post hoc). Cancelling a pending repetition on a single lost frame made counting fragile to brief dropouts during the return phase. How often phone pose tracking drops frames at that moment must be measured. Until then, this behaviour should be treated as a candidate design change, to be evaluated prospectively rather than tuned here.
+
+\textbf{5. Matching a published method on real repetitions is not the same as being safe to report.} The Sit2Stand-derived detector counted real repetitions as well as or better than Bazi's counter and was robust to drift and dropouts, because it adapts to the whole session. Without abstention or an amplitude floor, it reported dozens of repetitions from standing still. That is use outside its design, but it is a situation a home system faces.
+
+Calibration to a per-session baseline, hysteresis thresholding and peak detection are established techniques, and we do not claim them as new. The contribution is a reproducible, multi-participant verification of a deployed implementation against three comparators, including real markerless-sensor error, and an explicit, cross-validated evaluation of when it declines to measure. We suggest that systems reporting counts to clinicians report, alongside accuracy, their not-measured rate, the direction of their errors, their behaviour under bias, drift and dropouts, and the accuracy of withheld sessions.
+
+Before a human study, we will:
+\begin{enumerate}
+\item Measure the size, temporal structure and drift of knee-angle error, and the frequency and timing of landmark dropouts, on the target phones.
+\item Prespecify whole-session reference checks as secondary analyses, keeping the current gate as the primary configuration.
+\item Report ``not measured'' when the sustained pose rate falls below 8 frames/s.
+\end{enumerate}
+The human study will be a prespecified test with consenting adult volunteers, not patients, recorded from the side on physical iPhone and Android devices. Two independent human counters will provide the ground truth, and minimum session numbers will be declared before recording.
+
+\subsection*{Limitations}
+\begin{itemize}
+\item \textit{Participants and data.} Ten healthy participants performed deep, slow repetitions. UI-PRMD provides segmented repetitions, so rests and joins between segments were constructed; one Kinect result depends on this. The Kinect is a depth sensor, not a phone RGB camera. The mirror could not be checked against publisher checksums.
+\item \textit{Code path.} The benchmark tests a single-knee signal, not the app's bilateral fusion, side locking or tracking-quality gate.
+\item \textit{Error models.} Drift, gain, heteroscedastic and dropout models are parametric. The end-of-session check was tuned on drift families similar to some of those it was evaluated on in E3b and E4, though not on E8.
+\item \textit{Post hoc analyses.} E8--E10 were added after initial results.
+\item \textit{Comparator.} The Sit2Stand-derived detector reimplements one component of a published pipeline on knee angle, outside its original five-repetition test design.
+\item \textit{Independence.} The authors develop the system, and the benchmark has not been independently replicated.
+\end{itemize}
+
+\section*{Conclusions}
+Across 10 participants and real markerless-sensor error, the calibrated counting logic was accurate with stable input and insensitive to constant and angle-dependent bias. Its failures came from events after calibration: drift, and dropouts during the return phase. They were almost always undercounts and were not withheld by its calibration gate. Deciding when to refuse a measurement needs evidence that holds for the whole session. A simple end-of-session check is a partial, exploratory answer. A prespecified volunteer study will determine whether smartphone camera counts are suitable to show clinicians.
+
+\section*{Data availability}
+UI-PRMD is available under the Open Data Commons Public Domain Dedication and License (\url{https://webpages.uidaho.edu/ui-prmd/}). OpenCap example data are available under the Apache 2.0 license (\url{https://github.com/opencap-org/opencap-processing}). The benchmark, extracted knee-flexion series, session-level results, summary statistics and audit log are in S1 and S2 Files and at \confirm{repository URL and archival DOI}.
+
+\section*{Funding}
+\confirm{The authors received no specific funding for this work.}
+
+\section*{Competing interests}
+\confirm{AU and ALT develop Bazi, the system evaluated in this study. [State any equity, company role or other financial interest.] This does not alter our adherence to PLOS policies on sharing data and materials.}
+
+\section*{Author contributions (CRediT)}
+\confirm{To be agreed by both authors (roles: Conceptualization; Methodology; Software; Formal analysis; Investigation; Data curation; Visualization; Writing -- original draft; Writing -- review \& editing).}
+
+\section*{Acknowledgments}
+We thank the UI-PRMD and OpenCap teams for releasing reference kinematic data under open licenses, and the Sit2Stand authors for publishing their analysis code.
+
+\begin{thebibliography}{99}
+\bibitem{essery} Essery R, Geraghty AW, Kirby S, Yardley L. Predictors of adherence to home-based physical therapies: a systematic review. Disabil Rehabil. 2017;39: 519--534. doi:10.3109/09638288.2016.1153160
+\bibitem{manas} Ma\~nas A, G\'omez-Redondo P, Valenzuela PL, Morales JS, Luc\'ia A, Ara I. Unsupervised home-based resistance training for community-dwelling older adults: a systematic review and meta-analysis of randomized controlled trials. Ageing Res Rev. 2021;69: 101368. doi:10.1016/j.arr.2021.101368
+\bibitem{yue} Yue X, Gu Y, Yu B. Validation of single-camera MediaPipe BlazePose for knee joint angle measurement across multiple functional tasks: concurrent validity, interrater reliability, and exploratory test-retest reliability study. JMIR Rehabil Assist Technol. 2026;13: e102399. doi:10.2196/102399
+\bibitem{das} Das UC, Le NT, Vitoonpong T, Pongmala C, Prapinpairoj C, Anannub K, et al. A hybrid AI vision model for single-camera tracking of rehabilitation exercises: a proof of concept in clinical settings. Sci Rep. 2026;16. doi:10.1038/s41598-026-55431-x
+\bibitem{asaeda} Asaeda M, Onishi T, Ito H, Miyahara S, Mikami Y. Reliability and validity of knee valgus angle calculation at single-leg drop landing by posture estimation using machine learning. Heliyon. 2024;10: e36338. doi:10.1016/j.heliyon.2024.e36338
+\bibitem{geifman} Geifman Y, El-Yaniv R. Selective classification for deep neural networks. Adv Neural Inf Process Syst. 2017;30. doi:10.48550/arXiv.1705.08500
+\bibitem{boswell} Boswell MA, Kidzi\'nski {\L}, Hicks JL, Uhlrich SD, Falisse A, Delp SL. Smartphone videos of the sit-to-stand test predict osteoarthritis and health outcomes in a nationwide study. NPJ Digit Med. 2023;6: 32. doi:10.1038/s41746-023-00775-1
+\bibitem{abedi} Abedi A, Bisht P, Chatterjee R, Agrawal R, Sharma V, Jayagopi DB, et al. Rehabilitation exercise repetition segmentation and counting using skeletal body joints. In: 2023 20th Conference on Robots and Vision (CRV). IEEE; 2023. pp. 288--295. doi:10.1109/CRV60082.2023.00044
+\bibitem{blazepose} Bazarevsky V, Grishchenko I, Raveendran K, Zhu T, Zhang F, Grundmann M. BlazePose: on-device real-time body pose tracking. arXiv:2006.10204 [Preprint]. 2020. doi:10.48550/arXiv.2006.10204
+\bibitem{uiprmd} Vakanski A, Jun HP, Paul D, Baker R. A data set of human body movements for physical rehabilitation exercises. Data (Basel). 2018;3: 2. doi:10.3390/data3010002
+\bibitem{opencap} Uhlrich SD, Falisse A, Kidzi\'nski {\L}, Muccini J, Ko M, Chaudhari AS, et al. OpenCap: human movement dynamics from smartphone videos. PLoS Comput Biol. 2023;19: e1011462. doi:10.1371/journal.pcbi.1011462
+\bibitem{wilson} Wilson EB. Probable inference, the law of succession, and statistical inference. J Am Stat Assoc. 1927;22: 209--212. doi:10.1080/01621459.1927.10502953
+\end{thebibliography}
+
+\section*{Figure captions}
+\noindent\textbf{Fig 1. Camera counting pipeline and the scope of this study.} Video is processed on the phone. Pose estimation (grey) produces a knee-flexion signal. The calibration gate and repetition-cycle detector (blue, dashed box) are the code tested here, unmodified. An unstable calibration yields ``not measured'' rather than a number.
+
+\noindent\textbf{Fig 2. Multi-participant replication with stable calibration.} (A, B) Exact-count sessions by per-frame noise, pooled over 8--30 frames/s; points are means across the 10 participants, bars span the participant minimum and maximum. (C) Exact-count sessions with Vicon (solid) and Kinect (hatched) knee flexion, 8--30 frames/s, 0--4$^\circ$ added noise.
+
+\noindent\textbf{Fig 3. Error structures.} UI-PRMD Vicon, 12 frames/s, 2$^\circ$ noise, calibration under 1$^\circ$ noise unless stated; 400 sessions per point. (A) Angle-dependent gain without (solid) and with (dashed) a 15$^\circ$ offset. (B) Linear drift beginning after calibration. (C) Random-walk drift. (D) Noise SD increasing with flexion angle, present during calibration; the dotted line shows the percentage of sessions calibrated.
+
+\noindent\textbf{Fig 4. Movement amplitude and landmark loss (post hoc).} (A) Excursion scaled about the resting angle (Vicon). (B) Knee prevented from returning below a fraction of the excursion between repetitions (Vicon). (C) Bazi's counter under landmark-loss bursts with the deployed pause-and-cancel handling (blue) and with a counter-reset-only alternative (grey). 400 sessions per point.
+
+\noindent\textbf{Fig 5. Abstention, out of fold.} (A) Accuracy--coverage curves for calibration spread (blue), end-of-session shift (red) and both (purple); markers show fixed rules. (B) Exact among reported sessions for each participant under each rule; lines are medians. (C) Exact among reported sessions under named mixtures of error conditions. 30,000 sessions from E3b--E4.
+
+\noindent\textbf{Fig 6. Drift families held out from threshold selection (post hoc).} Grey: sessions counted wrongly; red: the portion withheld by the end-of-session check. 400 sessions per condition.
+
+\noindent\textbf{Fig 7. Negative controls.} (A) Mean false squats in six walking gait cycles (OpenCap, right knee), 2$^\circ$ noise, 100 sessions per point. (B) Mean false repetitions in 20~s of standing still at 12 frames/s, 50 sessions per point; Bazi values are among calibrated sessions.
+
+\noindent\textbf{Fig 8. Sensitivity to the start threshold (one at a time; deployed values unchanged).} UI-PRMD under 0.5$^\circ$/s drift, the OpenCap squat at 5 frames/s, and walking sessions with zero squats counted.
+
+\section*{Supporting information}
+\noindent\textbf{S1 File. Results.} Session-level results (CSV, 134,600 rows), summary statistics (JSON), run manifest with software versions and SHA-256 hashes, and audit runs (alternative join rule, landmark-loss alternative, walking and detector-version checks).
+
+\noindent\textbf{S2 File. Code and data.} Repository snapshot: vendored code under test, benchmark, analysis and figure scripts, UI-PRMD extraction, extracted knee-flexion series with source hashes, pinned dependencies, run instructions and audit log.
+
+\noindent\textbf{S1 Table. Participant-level exact-count rates with stable calibration (E1).}
+
+\noindent\textbf{S2 Table. Participant-level abstention results (out of fold).}
+
+\noindent\textbf{S3 Table. Drift families (E8).}
+
+\noindent\textbf{S4 Table. Movement amplitude perturbations (E9).}
+
+\end{document}
