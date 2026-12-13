@@ -1,0 +1,47 @@
+\documentclass[11pt]{letter}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\signature{Arya Upadhyay\\Chandra Family Department of Electrical and Computer Engineering\\The University of Texas at Austin\\arya.upadhyay@utexas.edu}
+\address{Arya Upadhyay\\The University of Texas at Austin\\Austin, Texas, USA}
+\date{December 2026}
+\begin{document}
+\begin{letter}{Editors\\PLOS Digital Health}
+\opening{Dear Editors,}
+
+We are pleased to submit our manuscript, ``When should a home-rehabilitation camera refuse to count? Multi-participant computational verification of a calibration-gated repetition counter,'' for consideration as a Research Article in \textit{PLOS Digital Health}.
+
+Smartphone pose estimation is increasingly proposed as a way to show clinicians what patients do in their home exercise programs. Most validation work asks whether camera-derived joint angles agree with a reference. A system that reports counts to a clinician faces a second question that is rarely tested: when should it decline to report a number at all? Our study addresses that question directly for the counting logic of a deployed, on-device repetition counter.
+
+We replayed knee-flexion recordings from 10 participants in a public rehabilitation dataset (UI-PRMD), measured by both optical motion capture and markerless depth-camera tracking, through the unmodified production code. We applied prespecified perturbations that included frame rate, noise, constant and angle-dependent bias, drift, frame loss and combined failures. In 134,600 seeded simulated sessions, we compared the counter with an ablation, a minimal threshold counter and a peak detector derived from a published smartphone sit-to-stand pipeline.
+
+Our main findings are:
+\begin{itemize}
+\item Per-session calibration made counting insensitive to constant and angle-dependent pose bias, including real differences in resting knee angle between participants that defeated absolute-angle counters.
+\item Events after calibration, namely drift and brief landmark dropouts during the return phase of a repetition, were the dominant failure modes, producing almost exclusively undercounts.
+\item The deployed calibration-time stability check did not identify these failures. In out-of-fold evaluation it lowered accuracy among reported sessions in all 10 participants and in nearly every mixture of error conditions. Calibration-time stability is therefore not sufficient evidence for reporting a session-level measurement.
+\item An exploratory end-of-session baseline check, cross-fitted across participants, substantially improved accuracy among reported sessions. However, it missed most errors from drift types held out from its tuning, including all transient and recovering drift. We present it as a partial, exploratory answer.
+\item The published peak detector counted real repetitions well but, lacking any abstention rule, reported repetitions when no movement occurred.
+\end{itemize}
+
+We believe the work suits \textit{PLOS Digital Health} because it treats measurement abstention, the decision to report ``not measured,'' as a first-class, testable property of a digital health tool. It also proposes that systems reporting counts to clinicians disclose their not-measured rate, error direction, behaviour under bias, jitter and drift, and the accuracy of withheld sessions. The findings generalise beyond our system to camera-based remote monitoring more broadly.
+
+We have been careful about the scope of our claims. This is a computational verification of counting logic, not an end-to-end evaluation of camera accuracy in people, and it makes no claims about patient outcomes or clinical effectiveness. The results are being used to prespecify a volunteer study.
+
+\textbf{Data and code availability.} All reference data are publicly available under open licenses (UI-PRMD under the Open Data Commons Public Domain Dedication and License; OpenCap examples under Apache 2.0). The deterministic benchmark, analysis scripts, session-level results, input and output hashes and an audit log are provided as Supporting Information and at \url{https://github.com/aryaaupa/rep-counter} under the MIT license. A single script reproduces every result and figure.
+
+\textbf{Competing interests.} Both authors are co-founders of Bazi, the company developing the system evaluated in this study, which has filed US provisional and international (PCT) patent applications. We have kept the evaluation independent of commercial claims: the code under test is published unmodified, every result is reproducible from a single script, and unfavourable findings are reported in full.
+
+\textbf{Use of AI tools.} A large language model (Claude, Anthropic) assisted with writing the benchmark and analysis code, running the experiments, checking references and drafting the manuscript, as described in the Methods, including an implementation and data audit. The authors verified the code, results and references and take full responsibility for the content.
+
+\textbf{Ethics.} The study used only public, deidentified datasets and collected no new human data.
+
+This manuscript has not been published and is not under consideration elsewhere. Both authors have approved the submission.
+
+Thank you for considering our work.
+
+\closing{Sincerely,}
+\end{letter}
+\end{document}
