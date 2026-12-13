@@ -30,8 +30,8 @@ def save(fig, name):
     fig.savefig(f"{OUT}/{name}.png", dpi=150, bbox_inches="tight"); plt.close(fig)
 
 # Fig 1: pipeline (from the previous manuscript version), converted to TIFF
-if os.path.exists(f"{R}/figures/src_Fig1_pipeline.png"):
-    Image.open(f"{R}/figures/src_Fig1_pipeline.png").convert("RGB").save(f"{OUT}/Fig1.tiff", dpi=(300, 300), compression="tiff_lzw")
+if os.path.exists(f"{R}/figures/source/fig1_pipeline.png"):
+    Image.open(f"{R}/figures/source/fig1_pipeline.png").convert("RGB").save(f"{OUT}/Fig1.tiff", dpi=(300, 300), compression="tiff_lzw")
 
 # Fig 2: multi-participant replication and Kinect
 e1 = d[d.exp == "E1_participants"].assign(noise=lambda x: x.cond.map(lambda c: par(c, "noise")))

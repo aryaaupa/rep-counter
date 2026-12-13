@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, please cite the accompanying manuscript."
+title: "rep-counter: computational verification of a calibration-gated repetition counter"
+authors:
+  - family-names: Upadhyay
+    given-names: Arya
+    affiliation: "The University of Texas at Austin"
+  - family-names: Tamez
+    given-names: Ana Laura
+    affiliation: "Johns Hopkins University"
+license: MIT
+repository-code: "https://github.com/aryaaupa/rep-counter"
+date-released: 2026-12-13
+keywords:
+  - repetition counting
+  - smartphone pose estimation
+  - home-based rehabilitation
+  - selective prediction
+  - computational verification
