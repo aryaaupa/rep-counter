@@ -9,8 +9,6 @@
 \usepackage{lineno}
 \usepackage[hidelinks]{hyperref}
 \usepackage[labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false]{caption}
-\usepackage{xcolor}
-\newcommand{\confirm}[1]{\textcolor{red}{[#1]}}
 \graphicspath{{../figures/}}
 \doublespacing
 \linenumbers
@@ -55,7 +53,7 @@ A previous version of this analysis replayed two recordings from a single person
 
 \section*{Materials and methods}
 \subsection*{Study design}
-This was a computational verification study. Public, deidentified kinematic recordings and synthetic signals were replayed through the production code under perturbations specified in code before each run. Experiments E0--E7 were planned before results were seen. E8 (drift families), E9 (movement amplitude) and E10 (landmark loss) were added during an internal audit after the first results; we label their findings as post hoc. No new human data were collected. \confirm{Confirm with UT Austin that no IRB determination is required for secondary analysis of public deidentified data, or state the determination.}
+This was a computational verification study. Public, deidentified kinematic recordings and synthetic signals were replayed through the production code under perturbations specified in code before each run. Experiments E0--E7 were planned before results were seen. E8 (drift families), E9 (movement amplitude) and E10 (landmark loss) were added during an internal audit after the first results; we label their findings as post hoc. No new human data were collected. The study used only publicly available, deidentified datasets, so ethics review was not required.
 
 \subsection*{Code under test}
 The benchmark imports \texttt{rep-detector.js} and \texttt{movement-profiles.js} unmodified from the Bazi repository (commit \texttt{5301338}, byte-identical to \texttt{fdce94b}; SHA-256 in S1 File).
@@ -123,10 +121,10 @@ To compare abstention rules on identical counts, each session was also counted w
 The primary outcome was the exact-count rate among calibrated sessions, with Wilson 95\% confidence intervals \cite{wilson}. Sessions differ only in seed, sampling phase and synthetic rest durations; they are not independent human observations. Wilson intervals therefore describe simulation variability. For pooled multi-participant results, we also report 95\% intervals from a bootstrap resampling participants (2,000 replicates; 500 for AURC). Secondary outcomes were overcounted and undercounted repetitions, the not-measured rate, and participant-level results.
 
 \subsection*{Reproducibility}
-The benchmark (\texttt{bench.mjs}; Node.js v22.23.5) writes one row per session. Every statistic (\texttt{analyze.py}) and figure (\texttt{figures.py}) is computed from that file, and a single script reproduces all of them (about 5~min). Code, pinned dependencies, extracted inputs with hashes, session-level results and an audit log are in S1 and S2 Files and at \confirm{https://github.com/aryaaupa/rep-counter (make public before submission) and an archival DOI}.
+The benchmark (\texttt{bench.mjs}; Node.js v22.23.5) writes one row per session. Every statistic (\texttt{analyze.py}) and figure (\texttt{figures.py}) is computed from that file, and a single script reproduces all of them (about 5~min). Code, pinned dependencies, extracted inputs with hashes, session-level results and an audit log are in S1 and S2 Files and at \url{https://github.com/aryaaupa/rep-counter}.
 
 \subsection*{Use of generative AI tools}
-A large language model (Claude, Anthropic) was used to identify candidate public datasets, write the benchmark, analysis and figure scripts, run the experiments, audit the implementation, check references against PubMed and publisher records, and draft and edit the manuscript. \confirm{The authors verified the code, every reported number against the results file (S1 File) and the cited references}, and take full responsibility for the content. The language model generated no data; all results come from the deterministic benchmark.
+A large language model (Claude, Anthropic) was used to identify candidate public datasets, write the benchmark, analysis and figure scripts, run the experiments, audit the implementation, check references against PubMed and publisher records, and draft and edit the manuscript. The authors verified the code, every reported number against the results file (S1 File) and the cited references, and take full responsibility for the content. The language model generated no data; all results come from the deterministic benchmark.
 
 \section*{Results}
 \subsection*{Continuity and multi-participant replication}
@@ -205,16 +203,16 @@ The human study will be a prespecified test with consenting adult volunteers, no
 Across 10 participants and real markerless-sensor error, the calibrated counting logic was accurate with stable input and insensitive to constant and angle-dependent bias. Its failures came from events after calibration: drift, and dropouts during the return phase. They were almost always undercounts and were not withheld by its calibration gate. Deciding when to refuse a measurement needs evidence that holds for the whole session. A simple end-of-session check is a partial, exploratory answer. A prespecified volunteer study will determine whether smartphone camera counts are suitable to show clinicians.
 
 \section*{Data availability}
-UI-PRMD is available under the Open Data Commons Public Domain Dedication and License (\url{https://webpages.uidaho.edu/ui-prmd/}). OpenCap example data are available under the Apache 2.0 license (\url{https://github.com/opencap-org/opencap-processing}). The benchmark, extracted knee-flexion series, session-level results, summary statistics and audit log are in S1 and S2 Files and at \confirm{repository URL and archival DOI}.
+UI-PRMD is available under the Open Data Commons Public Domain Dedication and License (\url{https://webpages.uidaho.edu/ui-prmd/}). OpenCap example data are available under the Apache 2.0 license (\url{https://github.com/opencap-org/opencap-processing}). The benchmark, extracted knee-flexion series, session-level results, summary statistics and audit log are in S1 and S2 Files and at \url{https://github.com/aryaaupa/rep-counter} (MIT license).
 
 \section*{Funding}
-\confirm{The authors received no specific funding for this work.}
+The authors received no specific funding for this work.
 
 \section*{Competing interests}
-\confirm{AU and ALT develop Bazi, the system evaluated in this study. [State any equity, company role or other financial interest.] This does not alter our adherence to PLOS policies on sharing data and materials.}
+AU and ALT are co-founders of Bazi, the company developing the system evaluated in this study. Bazi has filed a US provisional patent application and an international (PCT) patent application. This does not alter our adherence to PLOS policies on sharing data and materials.
 
 \section*{Author contributions (CRediT)}
-\confirm{To be agreed by both authors (roles: Conceptualization; Methodology; Software; Formal analysis; Investigation; Data curation; Visualization; Writing -- original draft; Writing -- review \& editing).}
+\textbf{Arya Upadhyay:} Conceptualization, Data curation, Formal analysis, Investigation, Methodology, Project administration, Software, Visualization, Writing -- original draft, Writing -- review \& editing. \textbf{Ana Laura Tamez:} Methodology, Validation.
 
 \section*{Acknowledgments}
 We thank the UI-PRMD and OpenCap teams for releasing reference kinematic data under open licenses, and the Sit2Stand authors for publishing their analysis code.

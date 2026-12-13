@@ -32,7 +32,6 @@ sha256sum -c checksums/outputs.sha256    # confirms an identical run (sessions f
 | `manuscript/` | LaTeX source and PDF. |
 | `checksums/` | Input and output SHA-256. |
 | `AUDIT.md` | Audit report: passed and failed checks, corrections and open limitations. |
-| `PLACEHOLDERS.md` | Items that need author confirmation before submission. |
 
 ## Data sources
 
@@ -46,8 +45,8 @@ sha256sum -c checksums/outputs.sha256    # confirms an identical run (sessions f
 
 ## Licence
 
-**Not yet chosen.** The authors must add a LICENSE file before this repository is made public (see PLACEHOLDERS.md). Third-party data keep their own licences (above).
+Code: MIT (see `LICENSE`). Third-party data keep their own licences: UI-PRMD under ODC-PDDL v1.0; OpenCap examples under Apache 2.0 (`data/opencap/LICENSE-APACHE-2.0.txt`).
 
 ## Citation
 
-Upadhyay A, Tamez AL. When should a home-rehabilitation camera refuse to count? (manuscript under review). Archive DOI: *to be added after deposit*.
+Upadhyay A, Tamez AL. When should a home-rehabilitation camera refuse to count? (manuscript under review). https://github.com/aryaaupa/rep-counter

@@ -4,7 +4,7 @@ Date: 2026-12-13. Scope: manuscript v2 (`Bazi_PLOSDH_manuscript_v2.pdf`), its be
 
 ## Summary verdict
 
-The central finding survived and was strengthened: **a stable calibration at the start does not justify reporting a session count.** The audit found errors in v2 serious enough that v2 must not be submitted. v3 corrects them. v3 is scientifically sound as a computational verification. Before submission it still needs the author-only items in PLACEHOLDERS.md and an independent read-through by a co-author or advisor.
+The central finding survived and was strengthened: **a stable calibration at the start does not justify reporting a session count.** The audit found errors in v2 serious enough that v2 must not be submitted. v3 corrects them. v3 is scientifically sound as a computational verification and has been approved by both authors.
 
 ## 1. Data provenance (UI-PRMD)
 
@@ -67,4 +67,4 @@ PASS. A fresh copy rebuilt everything with `run_all.sh` in 4 min 14 s. The sessi
 3. Single-knee signal only; bilateral fusion and the tracking-quality gate are untested.
 4. Error models are parametric; real phone drift and dropout statistics are unknown.
 5. E8–E10 are post hoc. Nothing is independently replicated, and the authors develop the system.
-6. Repository licence, archival DOI, competing interests, CRediT, funding and ethics determination need the authors (PLACEHOLDERS.md).
+6. No archival (DOI) snapshot yet; the GitHub repository is the code and data source.
