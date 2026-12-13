@@ -1,52 +1,81 @@
-# rep-counter: computational verification of the Bazi repetition counter
+# rep-counter
 
-Code, data and results for the manuscript *"When should a home-rehabilitation camera refuse to count? Multi-participant computational verification of a calibration-gated repetition counter"* (Upadhyay & Tamez, submitted to PLOS Digital Health).
+Reproducibility package for **"When should a home-rehabilitation camera refuse to count? Multi-participant computational verification of a calibration-gated repetition counter"** (Upadhyay & Tamez, submitted to *PLOS Digital Health*).
 
-This is a **computational verification of counting logic**. It is not an evaluation of camera accuracy in people and makes no clinical claims.
+We replay recorded knee-flexion trajectories from 10 people through the **unmodified** counting logic of Bazi's on-device repetition counter. Each run injects controlled tracking errors: noise, bias, drift, dropouts and shallow movement. We then measure when the counter is right, when it is wrong, and whether its "not measured" rule withholds the right sessions.
 
-## Reproduce everything
+> This is a computational verification of counting logic. It does not measure camera accuracy in people and makes no clinical claims.
+
+## Key results
+
+| Finding | Number |
+|---|---|
+| Exact counts with stable calibration (Vicon, 10 participants) | 13,980 / 14,000 (99.86%) |
+| Exact counts driven by real Kinect tracking error | 4,673 / 4,800 (97.35%) |
+| Effect of constant and angle-dependent bias | none (7,200 / 7,200 exact) |
+| Exact counts under +0.5 °/s drift after calibration | 69.0% |
+| Exact counts with 1 lost frame every 2 s (app's pause/cancel handling) | 3.0% |
+| Accuracy among reported sessions: count everything vs deployed calibration gate | 83.35% vs 80.43% |
+| … gate less accurate than counting everything | all 10 participants; 98.3% of 2,000 error mixtures |
+| Exploratory end-of-session check: accuracy among reported | 95.07% |
+| … errors it missed under held-out drift types | 68.0% |
+
+Central conclusion: **a stable calibration at the start of a session is not enough evidence to report a count for the whole session.**
+
+## Reproduce
+
+Requirements: Python 3.13 with `requirements.txt` (pinned), Node.js 22.23.5, and optionally LaTeX for the manuscript.
 
 ```bash
-pip install -r requirements.txt          # Python 3.13; pinned versions
-# Node.js 22.23.5 (see package.json "engines")
-./run_all.sh                             # ~5 min on 2 CPU cores; deterministic
-sha256sum -c checksums/outputs.sha256    # confirms an identical run (sessions file is hashed decompressed)
+pip install -r requirements.txt
+./run_all.sh
 ```
 
-`run_all.sh` checks the input hashes, rebuilds `data/refs.json`, runs the 134,600-session benchmark and the audit runs, computes every statistic, draws every figure and builds the manuscript PDF (if LaTeX is installed).
+`run_all.sh` runs the whole pipeline (about 5 minutes on 2 CPU cores) and is deterministic:
 
-## Layout
+1. Checks input hashes.
+2. Runs all 134,600 simulated sessions and the audit variants.
+3. Computes every statistic.
+4. Draws every figure.
+5. Builds the manuscript.
+6. Confirms the outputs are byte-identical to the published run.
 
-| Path | Contents |
-|---|---|
-| `vendor/` | Code under test, **unmodified**, from the Bazi repository at commit `5301338` (byte-identical to `fdce94b`): `rep-detector.js`, `movement-profiles.js`, `evidence-movement-profiles.js` (import dependency). |
-| `src/bench.mjs` | Benchmark. One CSV row per simulated session. Lost-landmark and calibration handling follow the app's `pose.js`. |
-| `src/analyze.py` | Every reported statistic, written to `results/summary.json` and the S1–S4 tables. |
-| `src/figures.py` | Figures 2–8 (TIFF, 300 dpi, LZW, at most 7.5 in wide; PNG previews). Fig 1 is the pipeline diagram from the previous manuscript version. |
-| `src/extract_uiprmd.py`, `src/prepare_refs.py` | UI-PRMD knee-flexion extraction and reference assembly. |
-| `data/uiprmd/uiprmd_knee.json` | Extracted knee-flexion series for 400 segmented episodes, with SHA-256 of every source file. |
-| `data/opencap/` | OpenCap squat and walking knee-flexion series (Apache 2.0; license and attribution included). |
-| `results/` | `sessions.csv.gz` (134,600 rows), `summary.json`, `sessions.manifest.json`, S1–S4 tables. |
-| `audit/` | Alternative runs reported in the paper: joins forced through rest, counter-reset-only landmark loss, walking with both knees, and walking with the detector version that predates commit `e9aac53`. |
-| `figures/` | Submission figures. |
-| `manuscript/` | LaTeX source and PDF. |
-| `checksums/` | Input and output SHA-256. |
-| `AUDIT.md` | Audit report: passed and failed checks, corrections and open limitations. |
+## Repository layout
 
-## Data sources
+```
+src/                 bench.mjs (benchmark), analyze.py (statistics), figures.py,
+                     extract_uiprmd.py + prepare_refs.py (data preparation)
+vendor/              code under test, unmodified (see vendor/README.md)
+data/                extracted knee-flexion series with source hashes and licences
+results/             sessions.csv.gz (one row per session), summary.json, S1–S4 tables
+audit/               alternative runs reported in the paper (see audit/README.md)
+figures/             submission figures (TIFF, 300 dpi) and PNG previews
+manuscript/          LaTeX source and PDF with figures
+docs/AUDIT.md        implementation and data audit
+checksums/           SHA-256 of inputs and outputs
+```
 
-- **UI-PRMD** (Vakanski et al., *Data* 2018;3:2, doi:10.3390/data3010002), released under the Open Data Commons Public Domain Dedication and License v1.0 (https://webpages.uidaho.edu/ui-prmd/). The segmented episodes were obtained from the public mirror `github.com/jkaethee/UI-PRMD_Exercise_Model` at commit `475c66a`. The publisher lists no checksums, so these files have **not** been verified byte-for-byte against the original release (see AUDIT.md). To re-extract from an official download:
-  `python3 -I src/extract_uiprmd.py <UI-PRMD root containing "Segmented Movements" and "Incorrect Segmented Movements"> data/uiprmd/uiprmd_knee.json`
-- **OpenCap** examples (Uhlrich et al., *PLoS Comput Biol* 2023), from `opencap-org/opencap-processing` at commit `72b5416`, Apache 2.0.
+## Data
 
-## Comparator
+| Source | Use | Licence |
+|---|---|---|
+| UI-PRMD (Vakanski et al., *Data* 2018, doi:10.3390/data3010002) | 10 participants, deep squat and sit-to-stand, Vicon and Kinect | ODC-PDDL v1.0 |
+| OpenCap examples (Uhlrich et al., *PLoS Comput Biol* 2023, doi:10.1371/journal.pcbi.1011462) | squat and walking trials | Apache 2.0 |
 
-`sit2standCounter` in `src/bench.mjs` reimplements the knee-angle variant of the segmentation step in `stanfordnmbl/sit2stand-analysis` (commit `eb45993`, `utils.py`): linear gap filling, a causal 5th-order Butterworth low-pass at 6 Hz, then Billauer's public-domain `peakdet` with delta = (q97 − q03)/2. No code was copied. It is used outside its original design (the five-repetition sit-to-stand test, segmented on head height).
+The UI-PRMD episodes came from a public mirror (`jkaethee/UI-PRMD_Exercise_Model`, commit `475c66a`), and every source file's hash is recorded. To rebuild from the official release (https://webpages.uidaho.edu/ui-prmd/), run:
 
-## Licence
+```bash
+python3 -I src/extract_uiprmd.py <UI-PRMD root> data/uiprmd/uiprmd_knee.json
+```
 
-Code: MIT (see `LICENSE`). Third-party data keep their own licences: UI-PRMD under ODC-PDDL v1.0; OpenCap examples under Apache 2.0 (`data/opencap/LICENSE-APACHE-2.0.txt`).
+## Comparators
+
+Every session is also scored by three comparators:
+
+- a no-calibration ablation;
+- a simple threshold counter;
+- a peak detector reimplemented from the knee-angle segmentation step of the open-source Sit2Stand analysis (Boswell et al., *npj Digit Med* 2023). No code was copied.
 
 ## Citation
 
-Upadhyay A, Tamez AL. When should a home-rehabilitation camera refuse to count? (manuscript under review). https://github.com/aryaaupa/rep-counter
+See `CITATION.cff`. Code is MIT-licensed (`LICENSE`). Third-party data keep their own licences.

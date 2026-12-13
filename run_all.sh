@@ -12,5 +12,6 @@ BAZI_WALK_KNEES=both node src/bench.mjs vendor data/refs.json audit/walking_both
 BAZI_DETECTOR=audit/rep-detector-pre-e9aac53.js node src/bench.mjs vendor data/refs.json audit/walking_pre_e9aac53.csv.gz E5_negatives
 python3 -I src/analyze.py .
 python3 -I src/figures.py .
-(cd manuscript && latexmk -pdf -interaction=nonstopmode -quiet manuscript.tex) || echo "LaTeX not available; skipped PDF"
-echo "Done. Compare results/summary.json with checksums/outputs.sha256 to confirm an identical run."
+(cd manuscript && latexmk -pdf -interaction=nonstopmode -quiet manuscript.tex) || echo "LaTeX not available; skipped manuscript PDF"
+echo "Verifying outputs against checksums/outputs.sha256 ..."
+(zcat results/sessions.csv.gz | sha256sum | sed "s|-|results/sessions.csv (decompressed)|"; sha256sum results/summary.json results/S*_Table*.csv) | diff - checksums/outputs.sha256 && echo "OK: identical to the published run."
